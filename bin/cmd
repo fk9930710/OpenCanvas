@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Send a command batch to the running OpenCanvas app
+# Usage: bin/cmd '{"commands":[{"type":"draw.pixel","x":5,"y":5,"color":[255,0,0,255]}],"description":"draw a red pixel"}'
+
+curl -s -X POST http://localhost:1972/api/commands \
+  -H "Content-Type: application/json" \
+  -d "$1" | cat
