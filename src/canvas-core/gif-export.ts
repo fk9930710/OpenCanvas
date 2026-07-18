@@ -120,23 +120,14 @@ function makeColorTableSize(colorCount: number): number {
 function lzwEncode(indices: Uint8Array, minCodeSize: number): number[] {
   const clearCode = 1 << minCodeSize;
   const endCode = clearCode + 1;
-  let nextCode = endCode + 1;
   let codeSize = minCodeSize + 1;
   let bitBuffer = 0;
   let bitLength = 0;
   const bytes: number[] = [];
-  const dict = new Map<string, number>();
 
-  const resetDict = () => {
-    dict.clear();
-    for (let i = 0; i < clearCode; i++) dict.set(String(i), i);
-    nextCode = endCode + 1;
-    codeSize = minCodeSize + 1;
-  };
-
-  const writeCode = (code: number) => {
+  const writeCode = (code: number, size = codeSize) => {
     bitBuffer |= code << bitLength;
-    bitLength += codeSize;
+    bitLength += size;
     while (bitLength >= 8) {
       bytes.push(bitBuffer & 0xff);
       bitBuffer >>= 8;
@@ -144,32 +135,17 @@ function lzwEncode(indices: Uint8Array, minCodeSize: number): number[] {
     }
   };
 
-  resetDict();
-  writeCode(clearCode);
-
-  let phrase = String(indices[0] ?? 0);
-  for (let i = 1; i < indices.length; i++) {
-    const next = indices[i];
-    const candidate = `${phrase},${next}`;
-    if (dict.has(candidate)) {
-      phrase = candidate;
-      continue;
-    }
-
-    writeCode(dict.get(phrase) ?? 0);
-    if (nextCode < 4096) {
-      dict.set(candidate, nextCode++);
-      if (nextCode === (1 << codeSize) && codeSize < 12) {
-        codeSize++;
-      }
-    } else {
-      writeCode(clearCode);
-      resetDict();
-    }
-    phrase = String(next);
+  // This intentionally favors correctness over compression. A previous dynamic
+  // dictionary encoder could drift from browser decoders and flatten frames to
+  // a single color. Resetting before each pixel keeps the stream simple and
+  // deterministic, which is acceptable for small pixel-art exports.
+  for (const index of indices) {
+    codeSize = minCodeSize + 1;
+    writeCode(clearCode);
+    writeCode(index);
   }
 
-  writeCode(dict.get(phrase) ?? 0);
+  codeSize = minCodeSize + 1;
   writeCode(endCode);
   if (bitLength > 0) bytes.push(bitBuffer & 0xff);
   return bytes;
@@ -251,4 +227,3 @@ export function encodeProjectGif(project: PersistedProject, fps: number): Blob {
   bytes.push(0x3b);
   return new Blob([new Uint8Array(bytes)], { type: 'image/gif' });
 }
-

@@ -19,6 +19,14 @@ AI agent / CLI
 
 ---
 
+## v0.1.27 — GIF Color Export Fix
+
+### 修正
+
+- **fix**: GIF encoder 改用穩定的 LZW reset stream，避免瀏覽器解碼 animated GIF 時顏色 index 錯亂，造成下載結果看起來變成單色圖。
+
+---
+
 ## v0.1.26 — GIF Export
 
 ### 新增
